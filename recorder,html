@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>واجهة المصاريف</title>
+<style>
+  body {
+    font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+    background: linear-gradient(to bottom, #e0f7fa, #fff);
+    margin: 0;
+    padding: 20px;
+  }
+  .container { max-width: 700px; margin: auto; }
+  .card {
+    background: #ffffffcc;
+    padding: 20px;
+    border-radius: 12px;
+    margin-bottom: 20px;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    transition: 0.3s;
+  }
+  .card:hover { box-shadow: 0 8px 20px rgba(0,0,0,0.2); }
+  h1,h2 { text-align:center; color:#00796b; }
+  p { font-size:1.1em; margin:5px 0; }
+  input, select, button {
+    padding: 10px;
+    margin: 8px 0;
+    width: 100%;
+    border-radius: 8px;
+    border: 1px solid #b2dfdb;
+    box-sizing: border-box;
+    font-size: 1em;
+  }
+  button {
+    background-color: #00796b;
+    color: #fff;
+    border: none;
+    cursor: pointer;
+    font-weight: bold;
+    transition: 0.3s;
+  }
+  button:hover { background-color: #004d40; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+  }
+  table th, table td {
+    border: 1px solid #b2dfdb;
+    padding: 8px;
+    text-align: center;
+  }
+  table th { background-color: #00796b; color: #fff; }
+  .total { background-color: #b2dfdb; font-weight: bold; }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <div class="card">
+    <h1>إدارة المصاريف</h1>
+    <p>الدخل الكلي: <span id="totalIncome">0</span> دينار</p>
+    <p>مجموع الرواتب: <span id="sumSalaries">0</span> دينار</p>
+    <p>مجموع الصيانة: <span id="sumMaintenance">0</span> دينار</p>
+    <p>مجموع الأخرى: <span id="sumOther">0</span> دينار</p>
+    <p>المبلغ الصافي بعد المصاريف: <span id="netAmount">0</span> دينار</p>
+  </div>
+
+  <div class="card">
+    <h2>إضافة مصروف</h2>
+    <select id="expenseCategory">
+      <option value="salary">رواتب موظفين</option>
+      <option value="maintenance">صيانة</option>
+      <option value="other">أخرى</option>
+    </select>
+    <input id="expenseAmount" type="number" placeholder="المبلغ" />
+    <input id="expenseDate" type="date" />
+    <input id="expenseNote" type="text" placeholder="ملاحظة" />
+    <button id="addExpenseBtn">إضافة</button>
+  </div>
+
+  <div class="card">
+    <h2>فلترة حسب الشهر</h2>
+    <input id="filterMonth" type="month" />
+    <button id="filterBtn">تصفية</button>
+    <button id="clearFilterBtn">إلغاء الفلترة</button>
+  </div>
+
+  <div class="card">
+    <h2>سجل المصاريف</h2>
+    <table id="expensesTable" style="display:none;">
+      <thead>
+        <tr>
+          <th>الفئة</th>
+          <th>الوصف</th>
+          <th>التاريخ</th>
+          <th>المبلغ</th>
+          <th>حذف</th>
+        </tr>
+      </thead>
+      <tbody id="expensesBody"></tbody>
+    </table>
+    <div id="noExpenses">لا توجد مصاريف مسجلة</div>
+  </div>
+
+</div>
+
+<script>
+let expenses = [];
+let filteredExpenses = null;
+const totalIncome = parseFloat(localStorage.getItem('totalIncome')) || 0;
+
+const els = {
+  totalIncome: document.getElementById('totalIncome'),
+  netAmount: document.getElementById('netAmount'),
+  sumSalaries: document.getElementById('sumSalaries'),
+  sumMaintenance: document.getElementById('sumMaintenance'),
+  sumOther: document.getElementById('sumOther'),
+  expenseCategory: document.getElementById('expenseCategory'),
+  expenseAmount: document.getElementById('expenseAmount'),
+  expenseDate: document.getElementById('expenseDate'),
+  expenseNote: document.getElementById('expenseNote'),
+  addExpenseBtn: document.getElementById('addExpenseBtn'),
+  expensesTable: document.getElementById('expensesTable'),
+  expensesBody: document.getElementById('expensesBody'),
+  noExpenses: document.getElementById('noExpenses'),
+  filterMonth: document.getElementById('filterMonth'),
+  filterBtn: document.getElementById('filterBtn'),
+  clearFilterBtn: document.getElementById('clearFilterBtn')
+};
+
+els.totalIncome.textContent = totalIncome.toLocaleString();
+function calculateTotals(list = expenses){
+  let sumSalary=0, sumMaintenance=0, sumOther=0;
+  list.forEach(e=>{
+    if(e.category==='salary') sumSalary+=e.amount;
+    else if(e.category==='maintenance') sumMaintenance+=e.amount;
+    else sumOther+=e.amount;
+  });
+  const net = totalIncome - (sumSalary + sumMaintenance + sumOther);
+  els.sumSalaries.textContent = sumSalary.toLocaleString();
+  els.sumMaintenance.textContent = sumMaintenance.toLocaleString();
+  els.sumOther.textContent = sumOther.toLocaleString();
+  els.netAmount.textContent = net.toLocaleString();
+}
+
+function render(list = expenses){
+  const displayList = filteredExpenses || list;
+  if(displayList.length===0){
+    els.expensesTable.style.display='none';
+    els.noExpenses.style.display='block';
+  } else {
+    els.expensesTable.style.display='table';
+    els.noExpenses.style.display='none';
+    els.expensesBody.innerHTML='';
+    displayList.forEach((e,index)=>{
+      const tr=document.createElement('tr');
+      tr.innerHTML=
+        <td>${e.category==='salary'?'رواتب':e.category==='maintenance'?'صيانة':'أخرى'}</td>
+        <td>${e.note||'-'}</td>
+        <td>${e.date}</td>
+        <td>${e.amount.toLocaleString()}</td>
+        <td><button onclick="deleteExpense(${index})">حذف</button></td>
+      ;
+      els.expensesBody.appendChild(tr);
+    });
+  }
+  calculateTotals(displayList);
+}
+
+function addExpense(){
+  const amount=parseFloat(els.expenseAmount.value);
+  if(!amount || !els.expenseDate.value) return;
+  expenses.push({
+    category: els.expenseCategory.value,
+    amount: amount,
+    date: els.expenseDate.value,
+    note: els.expenseNote.value
+  });
+  els.expenseAmount.value='';
+  els.expenseDate.value='';
+  els.expenseNote.value='';
+  render();
+}
+
+function deleteExpense(index){
+  expenses.splice(index,1);
+  render();
+}
+
+// فلترة شهرية
+els.filterBtn.addEventListener('click',()=>{
+  if(!els.filterMonth.value) return;
+  filteredExpenses = expenses.filter(e=>e.date.startsWith(els.filterMonth.value));
+  render();
+});
+
+// إلغاء الفلترة
+els.clearFilterBtn.addEventListener('click',()=>{
+  filteredExpenses = null;
+  els.filterMonth.value='';
+  render();
+});
+
+els.addExpenseBtn.addEventListener('click', addExpense);
+
+render();
+</script>
+
+</body>
+</html>

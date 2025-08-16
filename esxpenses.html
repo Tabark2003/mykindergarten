@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>واجهة الإيرادات</title>
+<style>
+  body {
+    font-family: 'Segoe UI', Tahoma, Arial, sans-serif;
+    background: linear-gradient(to bottom, #fff3e0, #ffffff);
+    margin: 0; padding: 20px;
+  }
+  .container { max-width: 700px; margin: auto; }
+  .card {
+    background: #ffffffcc;
+    padding: 20px;
+    border-radius: 12px;
+    margin-bottom: 20px;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+  }
+  h1,h2 { text-align:center; color:#f57c00; }
+  input, select, button {
+    padding: 10px; margin: 8px 0; width: 100%;
+    border-radius: 8px; border: 1px solid #ffcc80; font-size: 1em;
+  }
+  button { background-color: #f57c00; color: #fff; border: none; cursor: pointer; font-weight: bold; }
+  button:hover { background-color: #ef6c00; }
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+  table th, table td { border: 1px solid #ffcc80; padding: 8px; text-align: center; }
+  table th { background-color: #f57c00; color: #fff; }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <div class="card">
+    <h1>إدارة الإيرادات</h1>
+    <p>المجموع الكلي: <span id="totalIncome">0</span> دينار</p>
+  </div>
+
+  <div class="card">
+    <h2>إضافة إيراد</h2>
+    <select id="incomeCategory">
+      <option value="children">أموال الأطفال</option>
+      <option value="religious">الحفلات الدينية</option>
+      <option value="graduation">حفلات التخرج</option>
+    </select>
+    <input id="incomeAmount" type="number" placeholder="المبلغ" />
+    <input id="incomeDate" type="date" />
+    <input id="incomeNote" type="text" placeholder="ملاحظة" />
+    <button id="addIncomeBtn">إضافة</button>
+  </div>
+
+  <div class="card">
+    <h2>سجل الإيرادات</h2>
+    <table id="incomeTable" style="display:none;">
+      <thead>
+        <tr>
+          <th>الفئة</th>
+          <th>الوصف</th>
+          <th>التاريخ</th>
+          <th>المبلغ</th>
+          <th>حذف</th>
+        </tr>
+      </thead>
+      <tbody id="incomeBody"></tbody>
+    </table>
+    <div id="noIncome">لا توجد إيرادات مسجلة</div>
+  </div>
+
+</div>
+
+<script>
+let incomes = [];
+
+const els = {
+  totalIncome: document.getElementById('totalIncome'),
+  incomeCategory: document.getElementById('incomeCategory'),
+  incomeAmount: document.getElementById('incomeAmount'),
+  incomeDate: document.getElementById('incomeDate'),
+  incomeNote: document.getElementById('incomeNote'),
+  addIncomeBtn: document.getElementById('addIncomeBtn'),
+  incomeTable: document.getElementById('incomeTable'),
+  incomeBody: document.getElementById('incomeBody'),
+  noIncome: document.getElementById('noIncome')
+};
+
+function calculateTotal(list=incomes){
+  const total = list.reduce((sum,e)=>sum+e.amount,0);
+  els.totalIncome.textContent = total.toLocaleString();
+}
+
+function render(list=incomes){
+  if(list.length===0){
+    els.incomeTable.style.display='none';
+    els.noIncome.style.display='block';
+  } else {
+    els.incomeTable.style.display='table';
+    els.noIncome.style.display='none';
+    els.incomeBody.innerHTML='';
+    list.forEach((e,index)=>{
+      const tr = document.createElement('tr');
+      tr.innerHTML = 
+        <td>${e.category==='children'?'أموال الأطفال'}</td>
+         <td>${e.category==='childrenفلات التخرجل'}</td>
+          <td>${e.category==='children'?'أموال الأطفال'}</td>
+
+        :e.category==='religious'?'الحفلات الدينية':'حفلات التخرج'
+        <td>${e.note||'-'}</td>
+        <td>${e.date}</td>
+        <td>${e.amount.toLocaleString()}</td>
+        <td><button onclick="deleteIncome(${index})">حذف</button></td>
+      ;
+      els.incomeBody.appendChild(tr);
+    });
+  }
+  calculateTotal(list);
+}
+
+function addIncome(){
+  const amount = parseFloat(els.incomeAmount.value);
+  if(!amount || !els.incomeDate.value) return;
+  incomes.push({
+    category: els.incomeCategory.value,
+    amount: amount,
+    date: els.incomeDate.value,
+    note: els.incomeNote.value
+  });
+  els.incomeAmount.value='';
+  els.incomeDate.value='';
+  els.incomeNote.value='';
+  render();
+}
+
+function deleteIncome(index){
+  incomes.splice(index,1);
+  render();
+}
+
+els.addIncomeBtn.addEventListener('click', addIncome);
+render();
+</script>
+
+</body>
+</html>
